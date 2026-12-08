@@ -6,6 +6,7 @@ import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import menu from "./delivery-menu.json";
+import { DELIVERY_CATALOG_URL, DELIVERY_STORE_ID, resolveDeliveryMenu } from "./deliveryCatalog";
 import styles from "./delivery.module.css";
 import PlanetXWebChat from "./PlanetXWebChat";
 import { deliveryTierRanges, tierRangeText } from "../lib/tierPriceRanges";
@@ -17,9 +18,11 @@ type Tier = "SHREDS" | "Budget" | "BC Premium" | "CRAFTS" | "Exotics";
 type PriceOption = { key: string; label: string; price: number };
 type Offer = { kind: "prime_time" | "multi_ounce"; quantity?: number; price?: number; bonus?: string; perUnitPrice?: number; totalPrice?: number };
 type Product = { publicProductId: string; name: string; tier: Tier; category: string; strain: string; thc: string; effects: string[]; description: string | null; images: string[]; priceOptions: PriceOption[]; offers?: Offer[] };
+export type DeliveryMenuProduct = Product;
 type Filter = "ALL" | Tier;
 
 const fallbackProducts = menu.products as Product[];
+let lastGoodProducts: Product[] | null = null;
 const filters: Filter[] = ["ALL", "Exotics", "CRAFTS", "BC Premium", "Budget", "SHREDS"];
 const tierOrder: Tier[] = ["Exotics", "CRAFTS", "BC Premium", "Budget", "SHREDS"];
 
@@ -60,8 +63,8 @@ function ProductPricing({ product }: { product: Product }) {
   </div>;
 }
 
-export default function DeliveryContent() {
-  const [products, setProducts] = useState<Product[]>(fallbackProducts);
+export default function DeliveryContent({ initialProducts = fallbackProducts }: { initialProducts?: Product[] }) {
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Product | null>(null);
@@ -82,14 +85,23 @@ export default function DeliveryContent() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("https://milestone-1-demo.vercel.app/api/catalog?store=PX", { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((payload) => {
-        if (Array.isArray(payload.products) && payload.products.length >= 50 && payload.products.every((product: Product) => product.publicProductId && product.tier && Array.isArray(product.images))) setProducts(payload.products);
+    const saved = lastGoodProducts ?? initialProducts;
+    fetch(DELIVERY_CATALOG_URL, { signal: controller.signal })
+      .then(async (response) => {
+        const text = await response.text();
+        let data: Record<string, unknown> | null = null;
+        try { data = JSON.parse(text) as Record<string, unknown>; } catch { data = null; }
+        return resolveDeliveryMenu<Product>({ status: response.status, data, storeId: DELIVERY_STORE_ID, saved, snapshot: fallbackProducts });
       })
-      .catch(() => {});
+      .then((decided) => {
+        if (decided.saved && decided.saved.length > 0) lastGoodProducts = decided.saved;
+        setProducts(decided.products);
+      })
+      .catch(() => {
+        if (lastGoodProducts && lastGoodProducts.length > 0) setProducts(lastGoodProducts);
+      });
     return () => controller.abort();
-  }, []);
+  }, [initialProducts]);
 
   useEffect(() => {
     if (!selected) return;
