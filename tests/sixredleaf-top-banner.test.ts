@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+
+const banner = fs.readFileSync("app/components/SixRedLeafTopBanner.tsx", "utf8");
+const css = fs.readFileSync("app/components/SixRedLeafTopBanner.module.css", "utf8");
+const navbar = fs.readFileSync("app/components/Navbar.tsx", "utf8");
+const layout = fs.readFileSync("app/layout.tsx", "utf8");
+const tvLayout = fs.readFileSync("app/tv/layout.tsx", "utf8");
+const tv2Layout = fs.readFileSync("app/tv2/layout.tsx", "utf8");
+
+test("SixRedLeaf banner is a client component with TV board exclusion", () => {
+  assert.match(banner, /^'use client';/m);
+  assert.match(banner, /usePathname/);
+  assert.match(banner, /pathname === "\/tv"/);
+  assert.match(banner, /pathname === "\/tv2"/);
+  assert.match(banner, /pathname\.startsWith\("\/tv\/"\)/);
+  assert.match(banner, /pathname\.startsWith\("\/tv2\/"\)/);
+  assert.match(banner, /return null/);
+});
+
+test("SixRedLeaf banner uses sponsored link and CLS-safe images", () => {
+  assert.match(banner, /href="https:\/\/sixredleaf.com\/delivery"/);
+  assert.match(banner, /target="_blank"/);
+  assert.match(banner, /rel="sponsored noopener noreferrer"/);
+  assert.match(banner, /aria-label="SixRedLeaf Smoke Shop - Native Smoke Delivery \(Sponsored\)"/);
+  assert.match(banner, /alt="Native cigarette carton delivery Toronto - Six Red Leaf \(Sponsored\)"/);
+  assert.match(banner, /width=\{1440\}/);
+  assert.match(banner, /height=\{480\}/);
+  assert.match(banner, /width=\{800\}/);
+  assert.match(banner, /height=\{800\}/);
+  assert.match(banner, /\/images\/sixredleaf-delivery-desktop\.webp/);
+  assert.match(banner, /\/images\/sixredleaf-delivery-mobile\.webp/);
+});
+
+test("SixRedLeaf banner sits below the store navigator on public pages", () => {
+  assert.match(navbar, /<SixRedLeafTopBanner \/>/);
+  assert.ok(navbar.indexOf('id="main-nav"') < navbar.indexOf("<SixRedLeafTopBanner />"));
+  assert.doesNotMatch(layout, /SixRedLeafTopBanner/);
+  assert.doesNotMatch(tvLayout, /SixRedLeafTopBanner/);
+  assert.doesNotMatch(tv2Layout, /SixRedLeafTopBanner/);
+});
+
+test("SixRedLeaf banner is contained, rounded, and swaps at 768px", () => {
+  assert.match(css, /max-width:\s*1200px/);
+  assert.match(css, /border-radius:\s*12px/);
+  assert.match(css, /overflow:\s*hidden/);
+  assert.match(css, /@media \(min-width: 768px\)/);
+  assert.ok(fs.existsSync("public/images/sixredleaf-delivery-desktop.webp"));
+  assert.ok(fs.existsSync("public/images/sixredleaf-delivery-mobile.webp"));
+});
