@@ -6,9 +6,13 @@ import Link from "next/link";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import SeoMesh from "../components/SeoMesh";
+import SafeImage from "../components/SafeImage";
 import { faqPageJsonLd, jsonLdScript, storeNap } from "../lib/storeNap";
 import { MESH, NATIVE_CIG_FAQS } from "../lib/seoMesh";
+import { getLiveMenu } from "../lib/liveMenu";
+import { getItemPriceDisplay } from "../lib/itemPricing";
 import styles from "../visit/visit.module.css";
+import localStyles from "./page.module.css";
 
 const PAGE_URL = `${storeNap.origin}${MESH.nativeCigs}`;
 
@@ -27,13 +31,42 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+function isCigaretteMenuItem(category: string | undefined) {
+  const key = String(category || "").trim().toUpperCase();
+  return key === "CIGARETTE" || key === "CIGARETTES";
+}
+
+function cigarettePriceLabel(price: string, sku: string) {
+  const display = getItemPriceDisplay(price, sku).display;
+  return display || "See live menu";
+}
+
 export default async function NativeCigarettesIslingtonSteelesPage() {
   if (!toPublicCigaretteState(await getCigaretteSnapshot()).web) redirect("/items/vapes");
+  const { items } = await getLiveMenu();
+  const cigaretteItems = items.filter((item) => isCigaretteMenuItem(item.category));
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: storeNap.origin },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Native Cigarettes Islington & Steeles",
+        item: PAGE_URL,
+      },
+    ],
+  };
   return (
     <main className={styles.main}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(faqPageJsonLd(NATIVE_CIG_FAQS, PAGE_URL)) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(breadcrumbJsonLd) }}
       />
       <Navbar />
       <CigaretteSeasonalNotice sticky />
@@ -83,6 +116,87 @@ export default async function NativeCigarettesIslingtonSteelesPage() {
         </div>
       </section>
 
+      <section className={`${styles.section} ${localStyles.wide}`}>
+        <h2>Packs &amp; cartons only at unit 1</h2>
+        <p>
+          Cigarette sales at this Islington &amp; Steeles counter are packs and cartons only.
+          Adults 19+ need valid photo ID. Read each live row as a pack or a carton, then match
+          that unit at the plaza door.
+        </p>
+        <ul className={localStyles.visitFacts}>
+          <li>
+            Address: 3005 Islington Ave Unit 1, North York, ON M9L 2K9
+          </li>
+          <li>Hours: Open 24 hours daily ({storeNap.hoursDetail})</li>
+          <li>
+            Phone:{" "}
+            <a href={`tel:${storeNap.phoneIntl}`}>{storeNap.phoneDisplay}</a>
+          </li>
+          <li>
+            Pocket: Islington &amp; Steeles / {storeNap.neighbourhood}, North York
+          </li>
+        </ul>
+        <p>
+          Walk in at the unit 1 plaza entrance any hour the site lists. Corridor cannabis
+          delivery from this same North York store is a separate dispatcher path for nearby
+          Islington, Steeles, Humber Summit, and York University area streets — confirm the
+          street on the{" "}
+          <Link href={MESH.delivery}>Islington &amp; Steeles delivery</Link> page. For packs
+          and cartons in hand, walk in or call{" "}
+          <a href={`tel:${storeNap.phoneIntl}`}>{storeNap.phoneDisplay}</a>.
+        </p>
+      </section>
+
+      <section
+        className={`${styles.section} ${localStyles.wide}`}
+        aria-labelledby="live-cigarette-menu-heading"
+      >
+        <h2 id="live-cigarette-menu-heading">Live Cigarette Product-Card Grid</h2>
+        <p>
+          These cards load the current CIGARETTE and CIGARETTES rows from the same live store
+          menu used on <Link href={MESH.cigsMenu}>/items/cigarettes</Link>. Open a card for the
+          item page. Names, pictures, and prices come from that feed. This page does not invent
+          a brand, a price, or a stock count.
+        </p>
+        {cigaretteItems.length > 0 ? (
+          <div className={localStyles.productGrid}>
+            {cigaretteItems.map((item) => (
+              <Link
+                className={localStyles.productCard}
+                href={`/item/${item.slug}`}
+                key={item.sku}
+              >
+                <div className={localStyles.productMedia}>
+                  {item.image ? (
+                    <SafeImage
+                      src={item.image}
+                      alt={item.name}
+                      loading="lazy"
+                      className={localStyles.productImage}
+                    />
+                  ) : (
+                    <span className={localStyles.productPlaceholder}>{item.name[0]}</span>
+                  )}
+                </div>
+                <div className={localStyles.productBody}>
+                  <strong className={localStyles.productName}>{item.name}</strong>
+                  <span className={localStyles.productPrice}>
+                    {cigarettePriceLabel(item.price, item.sku)}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className={localStyles.fallback}>
+            The live cigarette feed is empty or gated right now. Open{" "}
+            <Link href={MESH.cigsMenu}>/items/cigarettes</Link> for the current category, or
+            call <a href={`tel:${storeNap.phoneIntl}`}>{storeNap.phoneDisplay}</a> before you
+            travel to 3005 Islington Ave Unit 1.
+          </p>
+        )}
+      </section>
+
       <section className={styles.section}>
         <h2>The plaza counter, not a second shop</h2>
         <p>
@@ -126,12 +240,14 @@ export default async function NativeCigarettesIslingtonSteelesPage() {
 
       <section className={styles.section}>
         <h2>Cigarette questions for this corridor</h2>
-        {NATIVE_CIG_FAQS.map((faq) => (
-          <div key={faq.q}>
-            <h3>{faq.q}</h3>
-            <p>{faq.a}</p>
-          </div>
-        ))}
+        <div className={localStyles.faqDetails}>
+          {NATIVE_CIG_FAQS.map((faq) => (
+            <details key={faq.q}>
+              <summary>{faq.q}</summary>
+              <p>{faq.a}</p>
+            </details>
+          ))}
+        </div>
         <SeoMesh current={MESH.nativeCigs} heading="Mesh — hub, visit, geo, 24-hour, tiers" />
       </section>
       <Footer />
