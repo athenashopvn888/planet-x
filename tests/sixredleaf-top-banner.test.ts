@@ -3,6 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 
 const banner = fs.readFileSync("app/components/SixRedLeafTopBanner.tsx", "utf8");
+const bannerConfig = fs.readFileSync("app/components/useSixRedLeafBannerConfig.ts", "utf8");
 const css = fs.readFileSync("app/components/SixRedLeafTopBanner.module.css", "utf8");
 const navbar = fs.readFileSync("app/components/Navbar.tsx", "utf8");
 const layout = fs.readFileSync("app/layout.tsx", "utf8");
@@ -20,7 +21,14 @@ test("SixRedLeaf banner is a client component with TV board exclusion", () => {
 });
 
 test("SixRedLeaf banner uses sponsored link and CLS-safe images", () => {
-  assert.match(banner, /href="https:\/\/sixredleaf.com\/delivery"/);
+  assert.match(banner, /useSixRedLeafBannerConfig\(\)/);
+  assert.match(banner, /!srl\.visible/);
+  assert.match(banner, /href=\{srl\.href\}/);
+  assert.match(banner, /srl\.desktopImage \?\? "\/images\/sixredleaf-delivery-desktop\.webp"/);
+  assert.match(banner, /srl\.mobileImage \?\? "\/images\/sixredleaf-delivery-mobile\.webp"/);
+  assert.match(bannerConfig, /"use client";/);
+  assert.match(bannerConfig, /https:\/\/sixredleaf.com\/delivery/);
+  assert.match(bannerConfig, /fleet_banner_config\?id=eq\.srl_top_banner/);
   assert.match(banner, /target="_blank"/);
   assert.match(banner, /rel="sponsored noopener noreferrer"/);
   assert.match(banner, /aria-label="SixRedLeaf Smoke Shop - Native Smoke Delivery \(Sponsored\)"/);
