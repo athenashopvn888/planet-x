@@ -122,6 +122,26 @@ export const NATIVE_CIG_FAQS: { q: string; a: string }[] = [
     q: "Can a late Steeles West bus still stop for cigarettes at unit 1?",
     a: "The walk-in lists Open 24 Hours, so the door is the same unit 1 entrance overnight. Cigarette selection still has to be confirmed on the shelf. Bring photo ID. Adults 19+ only. Open-now hours live on the 24-hour Islington & Steeles page.",
   },
+  {
+    q: "Are cigarettes at the Islington & Steeles unit 1 counter sold as packs and cartons only?",
+    a: "Yes. The Planet X Cannabis cigarette counter at 3005 Islington Ave Unit 1, North York, ON M9L 2K9 sells packs and cartons only. Adults 19+ need valid photo ID. Current pack and carton names sit on the live cigarette menu at /items/cigarettes.",
+  },
+  {
+    q: "What hours and street address should a Humber Summit shopper use for native cigarettes?",
+    a: "Walk into The Planet X Cannabis at 3005 Islington Ave Unit 1, North York, ON M9L 2K9. Listed hours are Open 24 hours daily. The plaza door is on the Islington Avenue frontage where Steeles Avenue West meets the lot in Humber Summit.",
+  },
+  {
+    q: "Where do live cigarette prices and availability come from for this Islington & Steeles page?",
+    a: "Names, pictures, and posted prices load from the same live store menu that fills /items/cigarettes. This page does not invent a brand, a price, or a stock count. If a card is missing, open /items/cigarettes or call +1 (289) 217-2773.",
+  },
+  {
+    q: "Who can buy cigarette packs and cartons at 3005 Islington Ave Unit 1?",
+    a: "Adults 19+ with valid government photo ID. Staff check ID at the unit 1 plaza door on Islington & Steeles in Humber Summit, including overnight visits.",
+  },
+  {
+    q: "Should I walk in for packs and cartons, or use delivery from this North York store?",
+    a: "Cigarette packs and cartons are sold at the 24-hour walk-in at 3005 Islington Ave unit 1. Corridor cannabis delivery from this same North York store is a separate path for nearby Islington, Steeles, Humber Summit, and York University area streets, with a $60 product minimum on the live delivery menu. Call +1 (289) 217-2773 to confirm a street or a named pack before you travel.",
+  },
 ];
 
 export const GEO_FAQS: { q: string; a: string }[] = [
