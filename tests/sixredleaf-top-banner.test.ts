@@ -29,6 +29,11 @@ test("SixRedLeaf banner uses sponsored link and CLS-safe images", () => {
   assert.match(bannerConfig, /"use client";/);
   assert.match(bannerConfig, /https:\/\/sixredleaf.com\/delivery/);
   assert.match(bannerConfig, /fleet_banner_config\?id=eq\.srl_top_banner/);
+  assert.match(bannerConfig, /const HIDDEN_CONFIG[\s\S]*visible:\s*false/);
+  assert.match(bannerConfig, /useState<SixRedLeafBannerConfig>\(HIDDEN_CONFIG\)/);
+  assert.match(bannerConfig, /row\.enabled !== true/);
+  assert.match(bannerConfig, /setConfig\(HIDDEN_CONFIG\)/);
+  assert.doesNotMatch(bannerConfig, /fail-open/);
   assert.match(banner, /target="_blank"/);
   assert.match(banner, /rel="sponsored noopener noreferrer"/);
   assert.match(banner, /aria-label="SixRedLeaf Smoke Shop - Native Smoke Delivery \(Sponsored\)"/);
@@ -47,6 +52,33 @@ test("SixRedLeaf banner sits below the store navigator on public pages", () => {
   assert.doesNotMatch(layout, /SixRedLeafTopBanner/);
   assert.doesNotMatch(tvLayout, /SixRedLeafTopBanner/);
   assert.doesNotMatch(tv2Layout, /SixRedLeafTopBanner/);
+});
+
+test("SixRedLeaf banner stays hidden unless the fleet switch explicitly enables this store", async () => {
+  const { parseSixRedLeafBannerConfig } = await import("../app/components/useSixRedLeafBannerConfig.ts");
+
+  assert.equal(parseSixRedLeafBannerConfig(null).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([]).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([{ enabled: false }]).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([{ enabled: "true" }]).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([{ href: "https://example.com" }]).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([{ enabled: true, disabled_stores: "PLX" }]).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([{ enabled: true, disabled_stores: ["PLX01"] }]).visible, false);
+  assert.equal(parseSixRedLeafBannerConfig([{ enabled: true, disabled_stores: ["planet-x"] }]).visible, false);
+
+  const shown = parseSixRedLeafBannerConfig([
+    {
+      enabled: true,
+      disabled_stores: ["OTHER"],
+      href: " https://sixredleaf.com/custom ",
+      desktop_image: " https://cdn.example/desktop.webp ",
+      mobile_image: "https://cdn.example/mobile.webp",
+    },
+  ]);
+  assert.equal(shown.visible, true);
+  assert.equal(shown.href, "https://sixredleaf.com/custom");
+  assert.equal(shown.desktopImage, "https://cdn.example/desktop.webp");
+  assert.equal(shown.mobileImage, "https://cdn.example/mobile.webp");
 });
 
 test("SixRedLeaf banner is contained, rounded, and swaps at 768px", () => {

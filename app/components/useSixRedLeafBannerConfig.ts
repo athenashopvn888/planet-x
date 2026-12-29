@@ -16,8 +16,8 @@ export type SixRedLeafBannerConfig = {
   mobileImage: string | null;
 };
 
-const DEFAULT_CONFIG: SixRedLeafBannerConfig = {
-  visible: true,
+const HIDDEN_CONFIG: SixRedLeafBannerConfig = {
+  visible: false,
   href: DEFAULT_HREF,
   desktopImage: null,
   mobileImage: null,
@@ -41,8 +41,22 @@ function storeIsDisabled(disabledStores: unknown): boolean {
   return disabledStores.some((entry) => typeof entry === "string" && mine.has(entry.trim().toLowerCase()));
 }
 
+export function parseSixRedLeafBannerConfig(rows: unknown): SixRedLeafBannerConfig {
+  const row = Array.isArray(rows) ? (rows[0] as BannerConfigRow | undefined) : undefined;
+  if (!row || typeof row !== "object") return HIDDEN_CONFIG;
+  if (row.enabled !== true) return HIDDEN_CONFIG;
+  if (row.disabled_stores != null && !Array.isArray(row.disabled_stores)) return HIDDEN_CONFIG;
+  if (storeIsDisabled(row.disabled_stores)) return HIDDEN_CONFIG;
+  return {
+    visible: true,
+    href: nonEmptyString(row.href) ?? DEFAULT_HREF,
+    desktopImage: nonEmptyString(row.desktop_image),
+    mobileImage: nonEmptyString(row.mobile_image),
+  };
+}
+
 export function useSixRedLeafBannerConfig(): SixRedLeafBannerConfig {
-  const [config, setConfig] = useState<SixRedLeafBannerConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<SixRedLeafBannerConfig>(HIDDEN_CONFIG);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,18 +65,10 @@ export function useSixRedLeafBannerConfig(): SixRedLeafBannerConfig {
     fetch(CONFIG_URL, { cache: "no-store", headers: { apikey: CONFIG_KEY }, signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((rows: unknown) => {
-        const row = Array.isArray(rows) ? (rows[0] as BannerConfigRow | undefined) : undefined;
-        if (!row) return;
-        const hidden = row.enabled === false || storeIsDisabled(row.disabled_stores);
-        setConfig({
-          visible: !hidden,
-          href: nonEmptyString(row.href) ?? DEFAULT_HREF,
-          desktopImage: nonEmptyString(row.desktop_image),
-          mobileImage: nonEmptyString(row.mobile_image),
-        });
+        setConfig(parseSixRedLeafBannerConfig(rows));
       })
       .catch(() => {
-        /* fail-open: keep the default visible banner */
+        setConfig(HIDDEN_CONFIG);
       })
       .finally(() => clearTimeout(timer));
 
