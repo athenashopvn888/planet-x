@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCigaretteSnapshot, reconcileSurfaceItems, snapshotHeaders } from "../../lib/cigaretteFeed";
 import { allFlowers, catalogItems } from "../../lib/products";
-import { getTvData } from "../../lib/tvStock";
+import { getTvData } from "../../lib/fullPos";
 
 export const runtime = "nodejs";
 
@@ -14,14 +14,14 @@ export async function GET(request: Request) {
   const type = new URL(request.url).searchParams.get("type") || "flowers";
   const snap = await getCigaretteSnapshot();
   const cigHeaders = snapshotHeaders(snap);
-  const { body, headers } = await getTvData({
+  const { body, headers, dataset } = await getTvData({
     type,
     staticFlowers: allFlowers,
     staticItems: catalogItems,
   });
 
   if (type === "items" && Array.isArray(body)) {
-    const items = reconcileSurfaceItems(body, snap.items, snap.tv.show);
+    const items = reconcileSurfaceItems(dataset.items, [], snap.tv.show);
     headers["x-tv-data-item-count"] = String(items.length);
     return NextResponse.json(items, { headers: { ...headers, ...cigHeaders } });
   }
