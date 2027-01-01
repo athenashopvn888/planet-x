@@ -1,5 +1,6 @@
 "use client";
 
+import SetbCard from "./SetbCard";
 import FleetTvTakeover from "../components/fleet/FleetTvTakeover";
 import { useFleetTvManifest } from "../components/fleet/useFleetTvManifest";
 import { useCigaretteState } from "../components/CigaretteStateProvider";
@@ -387,6 +388,9 @@ export default function TV2Page() {
                 );
               }
 
+              if (card.id === "CIGARETTES" && showCigarettes && filtered.length) {
+                return <SetbCard postersOn={!daytime} key={card.id} title={card.title} items={filtered} />;
+              }
               return (
                 <ItemCard key={card.id} title={card.title} accent={card.accent}
                   items={filtered} hiIdx={highlights[card.id]||0} preset={card.preset}
